@@ -74,7 +74,7 @@
           </div>
           <div class="small text-muted mt-2">
             <span class="badge badge-success">&nbsp;</span> Aktif (&gt; 30 hari)
-            <span class="badge badge-warning ml-2">&nbsp;</span> &lt;= 30 hari
+            <span class="badge badge-warning ml-2">&nbsp;</span> &le; 30 hari
             <span class="badge badge-danger ml-2">&nbsp;</span> Kedaluwarsa
           </div>
         </div>
@@ -110,13 +110,14 @@
         <div class="card-body p-0">
           <ul class="list-group list-group-flush">
             @forelse($mouActive as $m)
-              <li class="list-group-item d-flex justify-content-between align-items-center">
+              <a href="{{ route('media.show', $m) }}"
+                 class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
                 <div>
                   <div class="font-weight-bold">{{ $m->nama }}</div>
                   <div class="small text-muted">s/d {{ optional($m->mou_end)->format('d M Y') }}</div>
                 </div>
                 <span class="badge badge-success">Aktif</span>
-              </li>
+              </a>
             @empty
               <li class="list-group-item text-muted">Tidak ada data</li>
             @endforelse
@@ -136,16 +137,19 @@
         <div class="card-body p-0">
           <ul class="list-group list-group-flush">
             @forelse($mouWarning as $m)
-              @php($daysLeft = $today->diffInDays($m->mou_end->copy()->startOfDay(), false))
-              <li class="list-group-item d-flex justify-content-between align-items-center">
+              @php($daysLeft = optional($m->mou_end)->copy()?->startOfDay()?->diffInDays($today, false))
+              @php($daysSisa = \Carbon\Carbon::now()->startOfDay()->diffInDays($m->mou_end, false))
+              <a href="{{ route('media.show', $m) }}"
+                 class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
                 <div>
                   <div class="font-weight-bold">{{ $m->nama }}</div>
                   <div class="small text-muted">
-                    s/d {{ optional($m->mou_end)->format('d M Y') }} · {{ $daysLeft }} hari lagi
+                    s/d {{ optional($m->mou_end)->format('d M Y') }}
+                    @if($daysSisa >= 0) · {{ $daysSisa }} hari lagi @endif
                   </div>
                 </div>
                 <span class="badge badge-warning">Perlu Perpanjangan</span>
-              </li>
+              </a>
             @empty
               <li class="list-group-item text-muted">Tidak ada data</li>
             @endforelse
@@ -165,13 +169,14 @@
         <div class="card-body p-0">
           <ul class="list-group list-group-flush">
             @forelse($mouExpired as $m)
-              <li class="list-group-item d-flex justify-content-between align-items-center">
+              <a href="{{ route('media.show', $m) }}"
+                 class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
                 <div>
                   <div class="font-weight-bold">{{ $m->nama }}</div>
                   <div class="small text-muted">berakhir {{ optional($m->mou_end)->format('d M Y') }}</div>
                 </div>
                 <span class="badge badge-danger">Kedaluwarsa</span>
-              </li>
+              </a>
             @empty
               <li class="list-group-item text-muted">Tidak ada data</li>
             @endforelse
@@ -185,11 +190,9 @@
 @endsection
 
 @push('scripts')
-  {{-- muat Chart.js sekali saja --}}
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script>
     (function () {
-      // Guard supaya tidak menggambar berkali-kali kalau halaman diinisialisasi ulang
       window.__mediaCharts = window.__mediaCharts || {};
 
       const totalMedia      = @json($totalMedia);
@@ -202,41 +205,28 @@
 
       function mkChart(id, cfg) {
         const ctx = document.getElementById(id).getContext('2d');
-        if (window.__mediaCharts[id]) {
-          window.__mediaCharts[id].destroy();
-        }
+        if (window.__mediaCharts[id]) window.__mediaCharts[id].destroy();
         window.__mediaCharts[id] = new Chart(ctx, cfg);
       }
 
-      // Donut: komposisi verifikasi
       mkChart('mediaDonut', {
         type: 'doughnut',
         data: {
           labels: ['Terverifikasi', 'Belum Terverifikasi'],
           datasets: [{ data: [verifiedMedia, unverifiedMedia] }]
         },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { position: 'bottom' } }
-        }
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
       });
 
-      // Donut: status MOU
       mkChart('mouDonut', {
         type: 'doughnut',
         data: {
           labels: ['Aktif', '<= 30 hari', 'Kedaluwarsa'],
           datasets: [{ data: [mouActiveCount, mouWarningCount, mouExpiredCount] }]
         },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { position: 'bottom' } }
-        }
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
       });
 
-      // Bar: ringkasan jumlah
       mkChart('mediaBar', {
         type: 'bar',
         data: {
@@ -244,8 +234,7 @@
           datasets: [{ label: 'Jumlah', data: [totalMedia, verifiedMedia, unverifiedMedia] }]
         },
         options: {
-          responsive: true,
-          maintainAspectRatio: false,
+          responsive: true, maintainAspectRatio: false,
           scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
           plugins: { legend: { display: false } }
         }

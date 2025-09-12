@@ -5,6 +5,46 @@
 @section('content')
 <div class="container mx-auto px-4 py-8">
 
+  {{-- ===== CAROUSEL HERO (ambil dari SiteSetting) ===== --}}
+  @php
+    // Kumpulkan slide dari settings (storage) atau fallback unsplash
+    $slides = [];
+    if(isset($settings)){
+      for($i=1;$i<=3;$i++){
+        $col = 'hero'.$i;
+        if(!empty($settings->$col)){
+          $slides[] = asset('storage/'.$settings->$col);
+        }
+      }
+    }
+    if(empty($slides)){
+      $slides = [
+        'https://images.unsplash.com/photo-1520607162513-77705c0f0d4a?q=80&w=1600&auto=format&fit=crop',
+        'https://images.unsplash.com/photo-1457694587812-e8bf29a43845?q=80&w=1600&auto=format&fit=crop',
+        'https://images.unsplash.com/photo-1517816743773-6e0fd518b4a6?q=80&w=1600&auto=format&fit=crop',
+      ];
+    }
+    $autoplay = (int)($settings->carousel_autoplay_ms ?? 5000);
+  @endphp
+
+  <div class="relative overflow-hidden rounded-xl shadow mb-8">
+    <div id="heroContainer" class="relative h-56 md:h-72">
+      @foreach($slides as $i => $src)
+        <div class="hero-slide absolute inset-0 {{ $i===0 ? 'opacity-100' : 'opacity-0' }} transition-opacity duration-700 ease-in-out">
+          <img src="{{ $src }}" class="w-full h-full object-cover" alt="slide {{ $i+1 }}">
+        </div>
+      @endforeach
+    </div>
+    <button id="prevHero"
+      class="absolute left-2 top-1/2 -translate-y-1/2 bg-white/80 hover:bg-white rounded-full p-2 shadow">
+      <i class="fas fa-chevron-left"></i>
+    </button>
+    <button id="nextHero"
+      class="absolute right-2 top-1/2 -translate-y-1/2 bg-white/80 hover:bg-white rounded-full p-2 shadow">
+      <i class="fas fa-chevron-right"></i>
+    </button>
+  </div>
+
   {{-- Header --}}
   <header class="mb-8">
     <h1 class="text-3xl font-bold text-gray-800">Pendataan Media Kabupaten Rejang Lebong</h1>
@@ -83,23 +123,25 @@
         $badgeIcon  = $isVerified ? 'fa-check' : 'fa-times';
         $labelBg    = $isVerified ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800';
 
-        // --- status MOU (tetap seperti sebelumnya)
         $today = \Carbon\Carbon::today();
+        $start = $m->mou_start;
         $end   = $m->mou_end ? $m->mou_end->copy()->startOfDay() : null;
-        $mouStatus = 'none'; // 'warning' | 'expired' | 'none'
-        $daysLeft  = null;
+        $mouStatus = 'none'; $daysLeft = null;
         if ($end) {
-          if ($today->gte($end)) {
-            $mouStatus = 'expired';
-          } else {
-            $daysLeft = $today->diffInDays($end, false);
-            if ($daysLeft <= 30) $mouStatus = 'warning';
-          }
-  }
+          $daysLeft = $today->diffInDays($end, false);
+          if ($daysLeft < 0) $mouStatus = 'expired';
+          elseif ($daysLeft <= 30) $mouStatus = 'warning';
+        }
+        $mouChip = null;
+        if ($end) {
+          if ($daysLeft < 0)      $mouChip = ['bg-red-100 text-red-800','Kedaluwarsa'];
+          elseif ($daysLeft<=30)  $mouChip = ['bg-yellow-100 text-yellow-800','≤30 hari'];
+          else                    $mouChip = ['bg-green-100 text-green-800','Aktif'];
+        }
       @endphp
 
-      <div class="media-card bg-white rounded-lg shadow overflow-hidden relative transition cursor-pointer"
-           onclick="openModal(this)"
+      <div class="media-card relative bg-white rounded-lg shadow overflow-visible transition hover:shadow-lg cursor-pointer"
+           tabindex="0" role="button"
            data-name="{{ $m->nama }}"
            data-status="{{ $statusText }}"
            data-pimpinan="{{ $m->nama_pimpinan_media ?? '-' }}"
@@ -113,14 +155,15 @@
            data-download-url="{{ $m->sertifikat_pdf ? route('public.media.sertifikat.download', $m) : '' }}"
            data-naungan="{{ $m->naungan_pt ?? '-' }}"
            data-direktur="{{ $m->direktur ?? '-' }}"
-           data-mou-start="{{ $m->mou_start ? $m->mou_start->format('Y-m-d') : '' }}"
+           data-mou-start="{{ $start ? $start->format('Y-m-d') : '' }}"
            data-mou-end="{{ $end ? $end->format('Y-m-d') : '' }}"
            data-mou-days="{{ $daysLeft ?? '' }}"
            data-mou-status="{{ $mouStatus }}"
       >
-        <div class="verification-badge {{ $badgeBg }} text-white">
+        <div class="absolute -top-2 -right-2 z-10 {{ $badgeBg }} text-white w-8 h-8 rounded-full flex items-center justify-center shadow">
           <i class="fas {{ $badgeIcon }} text-xs"></i>
         </div>
+
         <div class="p-6">
           <div class="flex items-center mb-4">
             <div class="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 mr-4 overflow-hidden">
@@ -145,6 +188,20 @@
             <span class="font-medium text-right">{{ $m->nama_wartawan ?? '-' }}</span>
           </div>
 
+          {{-- MOU range + chip --}}
+          <div class="mt-3 flex items-center justify-between">
+            <div class="text-xs text-gray-500">
+              @if($start || $end)
+                {{ $start ? $start->format('d M Y') : '—' }} – {{ $end ? $end->format('d M Y') : '—' }}
+              @else
+                <span class="italic">Belum ada MOU</span>
+              @endif
+            </div>
+            @if($mouChip)
+              <span class="px-2 py-1 rounded-full text-xs font-semibold {{ $mouChip[0] }}">{{ $mouChip[1] }}</span>
+            @endif
+          </div>
+
           <div class="mt-4">
             <span class="px-3 py-1 rounded-full text-xs font-medium {{ $labelBg }}">{{ $statusText }}</span>
           </div>
@@ -159,14 +216,14 @@
     @endforelse
   </div>
 
-  {{-- Pagination (arrow prev/next dari simplePaginate) --}}
+  {{-- Pagination --}}
   <div class="mt-8 flex justify-center">
     {{ $media->links() }}
   </div>
 </div>
 
-{{-- MODAL --}}
-<div id="mediaModal" class="modal fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+{{-- ===== MODAL DETAIL ===== --}}
+<div id="mediaModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center p-4 z-50">
   <div class="bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto" onclick="event.stopPropagation()">
     <div class="p-6">
       <div class="flex justify-between items-start mb-4">
@@ -185,7 +242,6 @@
         </button>
       </div>
 
-      {{-- ALERT MOU --}}
       <div id="modalMouAlert" class="hidden mb-4 p-3 rounded-lg border"></div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
@@ -240,30 +296,50 @@
     </div>
   </div>
 </div>
+
+{{-- Floating WhatsApp (ambil dari settings) --}}
+@php $waNum = $settings->wa_number ?? '6281234567890'; @endphp
+<a href="https://wa.me/{{ $waNum }}" target="_blank" rel="noopener"
+   class="fixed bottom-5 right-5 bg-green-500 hover:bg-green-600 text-white rounded-full w-14 h-14
+          flex items-center justify-center shadow-lg z-50">
+  <i class="fab fa-whatsapp text-2xl"></i>
+</a>
 @endsection
 
 @push('scripts')
 <script>
+  /* ====== Carousel (absolute slides + autoslide) ====== */
+  (function(){
+    const slides = Array.from(document.querySelectorAll('.hero-slide'));
+    if (!slides.length) return;
+    let i = 0;
+    const show = idx => slides.forEach((s, k)=> s.classList.toggle('opacity-100', k===idx));
+    const prev = ()=>{ i = (i-1+slides.length)%slides.length; show(i); };
+    const next = ()=>{ i = (i+1)%slides.length; show(i); };
+    document.getElementById('prevHero').addEventListener('click', prev);
+    document.getElementById('nextHero').addEventListener('click', next);
+    const interval = {{ $autoplay }};
+    setInterval(next, interval > 0 ? interval : 5000);
+  })();
+
+  /* ====== Modal helpers ====== */
   function fmtDateISOToID(iso) {
     try { return new Date(iso).toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'}); }
     catch(e){ return iso || '-'; }
   }
 
-  function openModal(cardEl) {
-    const d = cardEl.dataset;
+  function openModal(el) {
+    const d = el.dataset;
 
-    // Title, link, domain
     document.getElementById('modalTitle').textContent = d.name || '-';
     const linkEl = document.getElementById('modalLink');
     const domainEl = document.getElementById('modalDomain');
     if (d.link) { linkEl.href=d.link; linkEl.textContent=d.link; linkEl.classList.remove('hidden'); domainEl.textContent='('+(d.domain||'-')+')'; }
     else { linkEl.href='#'; linkEl.textContent=''; linkEl.classList.add('hidden'); domainEl.textContent=d.domain||''; }
 
-    // Logo
     const logoEl = document.getElementById('modalLogo');
     if (d.logo) { logoEl.src=d.logo; logoEl.classList.remove('hidden'); } else { logoEl.classList.add('hidden'); logoEl.removeAttribute('src'); }
 
-    // Status verifikasi
     const statusEl = document.getElementById('modalStatus');
     statusEl.textContent = d.status || '-';
     statusEl.className = 'inline-block px-4 py-2 rounded-full';
@@ -271,44 +347,49 @@
       ? statusEl.classList.add('bg-green-100','text-green-800')
       : statusEl.classList.add('bg-red-100','text-red-800');
 
-    // Field dasar
     document.getElementById('modalDate').textContent     = d.date || '-';
     document.getElementById('modalPimpinan').textContent = d.pimpinan || '-';
     document.getElementById('modalWartawan').textContent = d.wartawan || '-';
     document.getElementById('modalAlamat').textContent   = d.alamat || '-';
-
-    // Field tambahan
     document.getElementById('modalNaungan').textContent  = d.naungan || '-';
     document.getElementById('modalDirektur').textContent = d.direktur || '-';
-    let mouRange = '-';
-    if (d.mouStart || d.mouEnd) {
-      mouRange = `${d.mouStart ? fmtDateISOToID(d.mouStart) : '—'} – ${d.mouEnd ? fmtDateISOToID(d.mouEnd) : '—'}`;
-    }
-    document.getElementById('modalMouRange').textContent = mouRange;
 
-    // Sertifikat
-    const viewBtn = document.getElementById('modalViewBtn');
-    const downloadBtn = document.getElementById('modalDownloadBtn');
-    if (d.viewUrl) { viewBtn.href=d.viewUrl; viewBtn.classList.remove('hidden'); } else { viewBtn.classList.add('hidden'); viewBtn.removeAttribute('href'); }
-    if (d.downloadUrl) { downloadBtn.href=d.downloadUrl; downloadBtn.classList.remove('hidden'); } else { downloadBtn.classList.add('hidden'); downloadBtn.removeAttribute('href'); }
+    let range = '-';
+    if (d.mouStart || d.mouEnd) { range = `${d.mouStart ? fmtDateISOToID(d.mouStart) : '—'} – ${d.mouEnd ? fmtDateISOToID(d.mouEnd) : '—'}`; }
+    document.getElementById('modalMouRange').textContent = range;
 
-    // ALERT MOU
     const alertEl = document.getElementById('modalMouAlert');
     alertEl.className = 'hidden mb-4 p-3 rounded-lg border';
     alertEl.innerHTML = '';
-    const mouStatus = d.mouStatus || 'none';
-    if (mouStatus === 'expired') {
+    const st = d.mouStatus || 'none';
+    if (st === 'expired') {
       alertEl.classList.remove('hidden'); alertEl.classList.add('bg-red-50','text-red-800','border-red-200');
       alertEl.innerHTML = `<div class="flex items-start"><i class="fas fa-exclamation-triangle mt-1 mr-2"></i><div><strong>MOU Kedaluwarsa.</strong> Berakhir pada ${fmtDateISOToID(d.mouEnd)}. Silakan mengajukan perpanjangan MOU.</div></div>`;
-    } else if (mouStatus === 'warning') {
+    } else if (st === 'warning') {
       const days = d.mouDays || '-';
       alertEl.classList.remove('hidden'); alertEl.classList.add('bg-yellow-50','text-yellow-800','border-yellow-200');
       alertEl.innerHTML = `<div class="flex items-start"><i class="fas fa-hourglass-half mt-1 mr-2"></i><div><strong>MOU segera berakhir.</strong> Tersisa ${days} hari (s/d ${fmtDateISOToID(d.mouEnd)}). Silakan mengajukan perpanjangan MOU.</div></div>`;
     }
 
-    document.getElementById('mediaModal').classList.add('active');
+    const viewBtn = document.getElementById('modalViewBtn');
+    const downloadBtn = document.getElementById('modalDownloadBtn');
+    if (d.viewUrl) { viewBtn.href=d.viewUrl; viewBtn.classList.remove('hidden'); } else { viewBtn.classList.add('hidden'); viewBtn.removeAttribute('href'); }
+    if (d.downloadUrl) { downloadBtn.href=d.downloadUrl; downloadBtn.classList.remove('hidden'); } else { downloadBtn.classList.add('hidden'); downloadBtn.removeAttribute('href'); }
+
+    const modal = document.getElementById('mediaModal');
+    modal.classList.remove('hidden'); modal.classList.add('flex');
   }
-  function closeModal(){ document.getElementById('mediaModal').classList.remove('active'); }
+
+  function closeModal(){
+    const modal = document.getElementById('mediaModal');
+    modal.classList.add('hidden'); modal.classList.remove('flex');
+  }
   document.getElementById('mediaModal').addEventListener('click',e=>{ if(e.target===e.currentTarget) closeModal(); });
+
+  // Attach click/keyboard handler ke semua card
+  document.querySelectorAll('.media-card').forEach(el=>{
+    el.addEventListener('click', ()=>openModal(el));
+    el.addEventListener('keydown', e=>{ if(e.key==='Enter' || e.key===' ') { e.preventDefault(); openModal(el); }});
+  });
 </script>
 @endpush
