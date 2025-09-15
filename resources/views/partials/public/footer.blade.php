@@ -20,7 +20,7 @@
         <h4 class="text-white font-semibold mb-4">Navigasi</h4>
         <ul class="space-y-2 text-sm">
           <li><a href="{{ route('home') }}" class="hover:text-white transition">Beranda</a></li>
-          <li><a href="{{ route('home') }}#data-media" class="hover:text-white transition">Data Media</a></li>
+          <li><a href="{{ route('public.media.index') }}" class="hover:text-white transition">Data Media</a></li>
           
         </ul>
       </div>
@@ -31,11 +31,11 @@
         <ul class="space-y-2 text-sm">
           <li class="flex items-start">
             <i class="fas fa-location-dot mt-0.5 mr-2 text-gray-400"></i>
-            <span>Diskominfo Kab. Rejang Lebong<br>Jl. … (isi alamat)</span>
+            <span>Diskominfo Kab. Rejang Lebong<br>Talang Rimbo Lama, Curup Tengah, Rejang Lebong Regency, Bengkulu</span>
           </li>
           <li class="flex items-center">
             <i class="fas fa-envelope mr-2 text-gray-400"></i>
-            <a href="mailto:diskominfo@rejanglebong.go.id" class="hover:text-white">diskominfo@rejanglebong.go.id</a>
+            <a href="mailto:diskominfo@rejanglebongkab.go.id" class="hover:text-white">diskominfo@rejanglebongkab.go.id</a>
           </li>
           <li class="flex items-center">
             <i class="fas fa-phone mr-2 text-gray-400"></i>

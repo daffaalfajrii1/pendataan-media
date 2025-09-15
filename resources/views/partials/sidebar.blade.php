@@ -30,6 +30,12 @@
                     <i class="fas fa-sliders-h fa-sm fa-fw mr-2 text-gray-400"></i>
                     <span>Pengaturan Web</span></a>
             </li>
+            <li class="nav-item {{ request()->routeIs('admin.mou.*') ? 'active' : '' }}">
+                <a class="nav-link" href="{{ route('admin.mou.index') }}">
+                    <i class="fas fa-file-pdf"></i>
+                    <span>Syarat MOU</span>
+                </a>
+            </li>
              
             <!-- Divider -->
             

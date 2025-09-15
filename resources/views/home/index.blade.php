@@ -164,6 +164,8 @@
           <i class="fas {{ $badgeIcon }} text-xs"></i>
         </div>
 
+        
+
         <div class="p-6">
           <div class="flex items-center mb-4">
             <div class="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 mr-4 overflow-hidden">

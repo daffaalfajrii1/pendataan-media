@@ -12,10 +12,16 @@
                class="{{ request()->routeIs('home') ? 'text-blue-600' : 'text-gray-600 hover:text-gray-900' }} px-3 py-2 rounded-md text-sm font-medium">
               Home
             </a>
-            <a href="{{ request()->routeIs('home') ? '#data-media' : route('home').'#data-media' }}"
-               class="text-gray-600 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium">
-              Data Media
+            <a href="{{ route('public.media.index') }}"
+            class="{{ request()->routeIs('public.media.index') ? 'text-blue-600' : 'text-gray-600 hover:text-gray-900' }} px-3 py-2 rounded-md text-sm font-medium">
+            Data Media
             </a>
+
+             <a href="{{ route('public.mou.index') }}"
+            class="{{ request()->routeIs('public.mou.index') ? 'text-blue-600' : 'text-gray-600 hover:text-gray-900' }} px-3 py-2 rounded-md text-sm font-medium">
+            Syarat Perpanjangan MOU
+            </a>
+            
           </div>
         </div>
       </div>
@@ -39,9 +45,14 @@
          class="block px-3 py-2 rounded-md text-base font-medium {{ request()->routeIs('home') ? 'text-blue-600' : 'text-gray-700 hover:bg-gray-50' }}">
         Home
       </a>
-      <a href="{{ request()->routeIs('home') ? '#data-media' : route('home').'#data-media' }}"
-         class="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:bg-gray-50">
+      <a href="{{ route('public.media.index') }}"
+        class="{{ request()->routeIs('public.media.index') ? 'text-blue-600' : 'text-gray-600 hover:text-gray-900' }} px-3 py-2 rounded-md text-sm font-medium">
         Data Media
+      </a>
+
+      <a href="{{ route('public.mou.index') }}"
+            class="{{ request()->routeIs('public.mou.index') ? 'text-blue-600' : 'text-gray-600 hover:text-gray-900' }} px-3 py-2 rounded-md text-sm font-medium">
+            Syarat Perpanjangan MOU
       </a>
       
     </div>
